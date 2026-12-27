@@ -21,9 +21,34 @@ function parseRange(spec) {
 }
 function pageChars(path) {
   const html=readFileSync(path,'utf8');
-  const body=html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g,'');
-  const text=body.replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&');
-  const attrs=[...html.matchAll(/(?:alt|title|aria-label|placeholder)="([^"]*)"/g)].map(m=>m[1].replace(/&amp;/g,'&')).join('');
+  // Scan tags with a small state machine (no regex HTML stripping); mirrors
+  // scripts/subset-fonts.py: skip comments and script/style bodies, decode &amp;.
+  const lower=html.toLowerCase();
+  let text='',i=0;
+  while(i<html.length) {
+    if(html[i]==='<' && /[a-zA-Z!\/]/.test(html[i+1]||'')) {
+      if(lower.startsWith('<!--',i)) {
+        const end=html.indexOf('-->',i+4);
+        i=end<0?html.length:end+3;
+      } else {
+        const close=html.indexOf('>',i+1);
+        const endTag=close<0?html.length:close+1;
+        const tag=lower.slice(i+1,close<0?html.length:close).trim().split(/\s/)[0].replace(/^\//,'');
+        i=endTag;
+        if(tag==='script'||tag==='style') {
+          const closeTag='</'+tag;
+          const endOpen=lower.indexOf(closeTag,i);
+          const endClose=endOpen<0?-1:html.indexOf('>',endOpen);
+          i=endClose<0?html.length:endClose+1;
+        }
+      }
+      text+=' ';
+      continue;
+    }
+    if(html[i]==='&' && html.startsWith('&amp;',i)) { text+='&'; i+=5; continue; }
+    text+=html[i]; i++;
+  }
+  const attrs=[...html.matchAll(/(?:alt|title|aria-label|placeholder)="([^"]*)"/g)].map(m=>m[1].replaceAll('&amp;','&')).join('');
   return new Set([...(text+attrs)].filter(c=>!/\s/.test(c)));
 }
 
