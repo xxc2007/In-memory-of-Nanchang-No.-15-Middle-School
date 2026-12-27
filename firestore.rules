@@ -1,0 +1,166 @@
+rules_version = '2';
+
+// Assumed Data Model:
+//   Collection: guestbookMessages/{messageId}
+//   Fields (exact, no extra keys, no PII/email stored):
+//     - ownerId: string (required, immutable, 1..128 chars, == request.auth.uid on create)
+//     - authorName: string (required, 1..24 chars)
+//     - authorInitial: string (required, 1..4 chars)
+//     - content: string (required, 1..500 chars)
+//     - replyToId: string (required, immutable, "" or ^[a-zA-Z0-9_-]{1,128}$)
+//     - rootId: string (required, immutable, "" or ^[a-zA-Z0-9_-]{1,128}$)
+//     - replyToName: string (required, immutable, "" for root or 1..24 chars for reply)
+//     - isPublic: bool (required, immutable, true on create)
+//     - likedBy: list<string> (required, unique UIDs, size <= 200, [] on create)
+//     - likesCount: int (required, >= 0, == likedBy.size(), 0 on create)
+//     - createdAt: timestamp (required, immutable, == request.time on create)
+//     - updatedAt: timestamp (required, == request.time on create/update)
+//
+// Access Matrix:
+//   guestbookMessages/{messageId}:
+//     - get, list: authenticated users when resource.data.isPublic == true (or owner or site admin)
+//     - create: authenticated users (ownerId == request.auth.uid, safe initial state, valid reply parent if reply)
+//     - update:
+//         (a) owner -> authorName, authorInitial, content, updatedAt (immutable owner/thread/like fields locked)
+//         (b) non-owner signed-in peer on public message -> likedBy, likesCount, updatedAt (exact single-UID toggle +/- 1)
+//     - delete: owner or single bootstrapped site admin (xxc20070706@gmail.com with email_verified == true)
+//   All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'xxc20070706@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidDocIdOrEmpty(val) {
+      return val is string
+        && val.size() <= 128
+        && (val == '' || val.matches("^[a-zA-Z0-9_-]{1,128}$"));
+    }
+
+    function isValidMessage(data) {
+      return hasRequiredFields([
+          'ownerId', 'authorName', 'authorInitial', 'content',
+          'replyToId', 'rootId', 'replyToName', 'isPublic',
+          'likedBy', 'likesCount', 'createdAt', 'updatedAt'
+        ])
+        && hasOnlyAllowedFields([
+          'ownerId', 'authorName', 'authorInitial', 'content',
+          'replyToId', 'rootId', 'replyToName', 'isPublic',
+          'likedBy', 'likesCount', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 24
+        && data.authorInitial is string
+        && data.authorInitial.size() >= 1
+        && data.authorInitial.size() <= 4
+        && data.content is string
+        && data.content.size() >= 1
+        && data.content.size() <= 500
+        && isValidDocIdOrEmpty(data.replyToId)
+        && isValidDocIdOrEmpty(data.rootId)
+        && data.replyToName is string
+        && data.replyToName.size() <= 24
+        && data.isPublic is bool
+        && data.likedBy is list
+        && data.likedBy.size() <= 200
+        && data.likedBy.size() == data.likedBy.toSet().size()
+        && data.likesCount is int
+        && data.likesCount >= 0
+        && data.likesCount == data.likedBy.size()
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReplyStateOnCreate(data) {
+      return (data.replyToId == '' && data.rootId == '' && data.replyToName == '')
+        || (
+          data.replyToId != ''
+          && data.rootId != ''
+          && data.replyToName.size() >= 1
+          && exists(/databases/$(database)/documents/guestbookMessages/$(data.replyToId))
+          && exists(/databases/$(database)/documents/guestbookMessages/$(data.rootId))
+          && get(/databases/$(database)/documents/guestbookMessages/$(data.replyToId)).data.isPublic == true
+          && get(/databases/$(database)/documents/guestbookMessages/$(data.rootId)).data.isPublic == true
+          && get(/databases/$(database)/documents/guestbookMessages/$(data.rootId)).data.rootId == ''
+        );
+    }
+
+    function isValidLikeToggle() {
+      let uid = request.auth.uid;
+      let oldLikes = resource.data.likedBy;
+      let newLikes = request.resource.data.likedBy;
+      let addLike = !(uid in oldLikes)
+        && newLikes.size() == oldLikes.size() + 1
+        && newLikes.size() <= 200
+        && newLikes.toSet() == oldLikes.toSet().union([uid].toSet())
+        && request.resource.data.likesCount == resource.data.likesCount + 1;
+      let removeLike = (uid in oldLikes)
+        && newLikes.size() == oldLikes.size() - 1
+        && newLikes.toSet() == oldLikes.toSet().difference([uid].toSet())
+        && request.resource.data.likesCount >= 0
+        && request.resource.data.likesCount == resource.data.likesCount - 1;
+      return resource.data.ownerId != uid
+        && resource.data.isPublic == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy', 'likesCount', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && (addLike || removeLike);
+    }
+
+    match /guestbookMessages/{messageId} {
+      allow get, list: if isAuthenticated()
+        && (resource.data.isPublic == true || resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isAuthenticated()
+        && isValidMessage(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.isPublic == true
+        && request.resource.data.likedBy.size() == 0
+        && request.resource.data.likesCount == 0
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && isValidReplyStateOnCreate(request.resource.data);
+
+      allow update: if isAuthenticated()
+        && isValidMessage(request.resource.data)
+        && (
+          (
+            resource.data.ownerId == request.auth.uid
+            && areImmutableFieldsUnchanged(['ownerId', 'replyToId', 'rootId', 'replyToName', 'isPublic', 'likedBy', 'likesCount', 'createdAt'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['authorName', 'authorInitial', 'content', 'updatedAt'])
+            && request.resource.data.updatedAt == request.time
+          )
+          || isValidLikeToggle()
+        );
+
+      allow delete: if isAuthenticated()
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

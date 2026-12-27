@@ -12,3 +12,5 @@ output/playwright/
 .map-dev.env
 *.pem
 *.key
+cloudrun/node_modules/
+

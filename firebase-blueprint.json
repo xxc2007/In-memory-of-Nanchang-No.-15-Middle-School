@@ -1,0 +1,91 @@
+{
+  "entities": {
+    "GuestbookMessage": {
+      "title": "Guestbook Message",
+      "description": "Publicly visible campus memorial message or reply authored by an authenticated visitor (no PII stored).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the message author (immutable).",
+          "maxLength": 128
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Display nickname chosen by the author (or Google display name fallback).",
+          "maxLength": 24
+        },
+        "authorInitial": {
+          "type": "string",
+          "description": "Single visible avatar character derived from authorName.",
+          "maxLength": 4
+        },
+        "content": {
+          "type": "string",
+          "description": "Plain-text message body.",
+          "maxLength": 500
+        },
+        "replyToId": {
+          "type": "string",
+          "description": "Empty string for root messages; target GuestbookMessage document ID for replies (immutable).",
+          "maxLength": 128,
+          "pattern": "^$|^[a-zA-Z0-9_-]{1,128}$"
+        },
+        "rootId": {
+          "type": "string",
+          "description": "Empty string for root messages; thread root document ID for replies (immutable).",
+          "maxLength": 128,
+          "pattern": "^$|^[a-zA-Z0-9_-]{1,128}$"
+        },
+        "replyToName": {
+          "type": "string",
+          "description": "Empty string for root messages; replied author nickname snapshot (immutable).",
+          "maxLength": 24
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Visibility flag; always true for published guestbook messages (immutable)."
+        },
+        "likedBy": {
+          "type": "array",
+          "description": "Unique list of Firebase Auth UIDs who upvoted this message.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "likesCount": {
+          "type": "integer",
+          "description": "Exact count synchronized with likedBy.length."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Server timestamp when created (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "authorName",
+        "authorInitial",
+        "content",
+        "replyToId",
+        "rootId",
+        "replyToName",
+        "isPublic",
+        "likedBy",
+        "likesCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/guestbookMessages/{messageId}": {
+      "schema": "GuestbookMessage",
+      "description": "Campus memorial guestbook messages and threaded replies; read requires sign-in, writes require owner or peer like-toggle constraints."
+    }
+  }
+}

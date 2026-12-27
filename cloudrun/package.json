@@ -1,0 +1,11 @@
+{
+  "name": "nc15-cloudrun-guestbook",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build ./guestbook.src.js --outfile=./dist/guestbook.js --target=browser --format=iife --minify"
+  },
+  "dependencies": {
+    "firebase": "^11.0.0"
+  }
+}
