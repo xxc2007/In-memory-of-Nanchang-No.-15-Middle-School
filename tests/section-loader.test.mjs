@@ -34,8 +34,11 @@ test('all locales retain JPEG originals and use existing AVIF picture sources',(
     assert.ok(html.includes('assets/section-loader.js?v='));
     assert.ok(!/<script[^>]+assets\/(map|wall)\.js/.test(html));
     const pictures=[...html.matchAll(/<source[^>]+srcset="([^"]+\.avif)"/g)];
-    assert.equal(pictures.length,29);
+    const photos=pictures.filter(([,path])=>!path.includes('emblem-'));
+    assert.equal(photos.length,29);
     for(const [,path] of pictures)assert.ok(existsSync(new URL(path,base)),path);
+    assert.equal(pictures.length-photos.length,2,'topbar and footer emblem AVIF sources');
+    assert.match(html,/<img class="hero-emblem"[^>]+fetchpriority="high"/,'hero emblem is the high-priority LCP image');
     assert.equal((html.match(/href="[^"]*images\/full\/[^"]+\.jpg"/g)||[]).length,27);
   }
 });

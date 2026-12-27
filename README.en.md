@@ -82,7 +82,8 @@ https://github.com/user-attachments/assets/531644c1-bc67-4f7a-a606-18b4e9d47bd8
 
 ## 🗂 Site Structure & ⚙️ Tech Stack
 
-- **Structure**: Ten independent static HTML editions (`/` + 9 language folders); `assets/` (`style.css`, `main.js`, `map.js`, `wall.js`, `section-loader.js`); `images/` (25 exhibited photos + 4 spare shots + school emblem); self-hosted `maplibre/`; `docs/promo/` bilingual films.
+- **Structure**: Ten independent static HTML editions (`/` + 9 language folders); `assets/` (`style.css`, `main.js`, `map.js`, `wall.js`, `section-loader.js`); `images/` (25 exhibited photos + 4 spare shots + school emblem with AVIF/WebP/PNG `<picture>` fallbacks); `assets/fonts/noto-serif-sc/` (Noto Serif SC Variable subset into `core` / `zh` / `extended` woff2 faces for the ten language pages); self-hosted `maplibre/`; `docs/promo/` bilingual films.
+- **Reproducible derived assets**: `python scripts/prepare-images.py` (photo AVIF), `python scripts/prepare-emblem.py` (emblem AVIF/WebP; requires Pillow built with AVIF), `python scripts/subset-fonts.py` (font subsets, `wght.css` and `subset-manifest.json`; `--check` verifies every page character is covered; needs a local full Noto Serif SC variable font, override with `NOTO_SERIF_SC_VF`), then `node scripts/prepare-release.mjs` to refresh resource fingerprints.
 - **Stack**: Pure HTML / CSS / vanilla JS (zero build) · self-hosted [MapLibre GL](https://maplibre.org) v5 · self-hosted [Artalk](https://artalk.js.org) v2.10 + SQLite · Nginx + Azure VM + Cloudflare.
 
 ### How It Works

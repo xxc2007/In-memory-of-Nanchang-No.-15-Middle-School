@@ -83,7 +83,8 @@ https://github.com/user-attachments/assets/315a3688-17a8-451d-840a-e3a9e23013a9
 
 ## 🗂 站点结构与 ⚙️ 技术栈
 
-- **结构**：根目录及 `zh-Hant/` `en/` `ja/` `ko/` `ru/` `es/` `fr/` `pt/` `ar/` 十份独立静态页；`assets/`（`style.css` / `main.js` / `map.js` / `wall.js` / `section-loader.js`）；`images/`（25 张全幅实景 + 4 张备用底片 + 校徽）；`maplibre/` 自托管引擎；`docs/promo/` 双语宣传片。
+- **结构**：根目录及 `zh-Hant/` `en/` `ja/` `ko/` `ru/` `es/` `fr/` `pt/` `ar/` 十份独立静态页；`assets/`（`style.css` / `main.js` / `map.js` / `wall.js` / `section-loader.js`）；`images/`（25 张全幅实景 + 4 张备用底片 + 校徽 `<picture>` 的 AVIF/WebP/PNG 回退）；`assets/fonts/noto-serif-sc/`（Noto Serif SC Variable 按十语页面用字切成的 core / zh / extended 三个 woff2 子集）；`maplibre/` 自托管引擎；`docs/promo/` 双语宣传片。
+- **可复现的派生资源**：`python scripts/prepare-images.py`（校园照片 AVIF）、`python scripts/prepare-emblem.py`（校徽 AVIF/WebP，需 Pillow 支持 AVIF）、`python scripts/subset-fonts.py`（字体子集、`wght.css` 与 `subset-manifest.json`；`--check` 校验全部页面字符覆盖；需要本机 Noto Serif SC 完整可变字体，路径可用 `NOTO_SERIF_SC_VF` 指定），改动后运行 `node scripts/prepare-release.mjs` 更新资源指纹。
 - **技术栈**：纯 HTML / CSS / Vanilla JS（零构建）· 自托管 [MapLibre GL](https://maplibre.org) v5 + 高德/天地图/Esri 瓦片 · 自托管 [Artalk](https://artalk.js.org) v2.10 + SQLite · Nginx + Azure VM + Cloudflare。
 
 ### 底层原理与运行流程
