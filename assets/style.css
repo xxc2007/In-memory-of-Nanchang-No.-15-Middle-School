@@ -29,6 +29,7 @@ body{
   font-size:1.0625rem;line-height:1.9;
   -webkit-font-smoothing:antialiased;
   text-rendering:optimizeLegibility;
+  overflow-wrap:break-word;
 }
 ::selection{background:var(--terra);color:#fff}
 img{display:block;max-width:100%;height:auto}
@@ -672,13 +673,13 @@ html[lang^="ar"] #campusMap[data-map-timeout]::after{content:"استغرق تح�
   font-size:10px;font-weight:400;display:flex;align-items:center;justify-content:center}
 .bili-item .bili-avatar{cursor:default}
 .bili-item .bili-avatar:hover::after{content:none}
-.bili-editor-box{flex:1;background:#fff;border:1px solid var(--line);border-radius:8px;transition:border-color .2s}
+.bili-editor-box{flex:1;min-width:0;background:#fff;border:1px solid var(--line);border-radius:8px;transition:border-color .2s}
 .bili-editor-box:focus-within{border-color:#D97757}
 #cmtInput{display:block;width:100%;min-height:88px;resize:vertical;border:none;background:transparent;
   padding:14px 16px;font:inherit;font-size:.9375rem;line-height:1.7;color:var(--ink);outline:none;box-sizing:border-box}
 .bili-editor-foot{display:flex;align-items:center;gap:14px;padding:10px 14px;border-top:1px solid #F0EEE6}
-.bili-nick-wrap{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);flex:1}
-#cmtNick{width:240px;border:none;border-bottom:1px dashed #D8D2C4;background:transparent;padding:3px 2px;
+.bili-nick-wrap{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);flex:1;min-width:0}
+#cmtNick{width:240px;max-width:100%;min-width:0;border:none;border-bottom:1px dashed #D8D2C4;background:transparent;padding:3px 2px;
   font:inherit;font-size:13px;color:var(--ink);outline:none;transition:border-color .2s}
 #cmtNick:focus{border-bottom-color:#D97757}
 #cmtCount{font-size:12px;color:#B8B2A4;font-variant-numeric:tabular-nums}
